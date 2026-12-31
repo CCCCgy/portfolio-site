@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>工程作品集 · Agent 工程手记</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles.css">
+<script defer src="profile.config.js"></script>
+<script defer src="shared.js"></script>
+
+</head>
+<body id="top">
+<a class="skip" href="#main">跳至正文</a>
+<header><div class="wrap bar">
+<a class="brand" href="index.html"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M0 26 13 4h6L6 26zm10 0L21 8l11 18h-7l-4-7-4 7z"/></svg><span data-p="name"></span></a>
+<nav><a href="index.html#projects">项目</a><a href="index.html#notes">长文</a><a href="#contact">联系</a></nav>
+<button id="theme" aria-label="切换深色主题" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button>
+</div></header>
+<main class="wrap" id="main">
+<section class="hero">
+<div class="intro"><div class="label"><i></i> AI AGENT ENGINEER</div>
+<h1>把 Agent 做成<br><em>可靠的系统。</em></h1>
+<p>我关注 AI Agent 在失败之后的表现。<br>从源码到写作工具，让执行可恢复、可重放。</p>
+<div class="actions"><a class="primary" href="#projects">查看项目　↓</a><a href="#notes">阅读长文　↗</a></div></div>
+<figure><canvas width="1500" height="1060" aria-label="墨绿色线条绘制的山脊与落日"></canvas><figcaption>FIG. 01　/　EXECUTION TRACE</figcaption></figure>
+</section>
+<section class="stats" aria-label="工程数据">
+<div><b>19,604</b>ZCode · Git 跟踪文件</div><div><b>54 <small>ms</small></b>38 万字 · 雷达分析中位数</div><div><b>120<small> / 120</small></b>五路重放 · 全排列通过</div><div><b>2.76<small>×</small></b>并发写屏障 · 本地加速</div>
+</section>
+<section id="projects"><div class="label">01　/　SELECTED WORK</div><h2>工程项目</h2><div class="cards">
+<section class="card"><div class="label">P6 Writer　/　SQLite WAL · 版本链</div><h3>NarrativeOS</h3><p>把长篇写作拆成可恢复的三步。候选稿与正式稿分开，采用权留给作者。</p><div class="flow"><span>责编规划</span> → <span>主笔正文</span> → <span>终审点修</span></div><p>离线单测与 Chrome 多视口回归通过。真实连载追读仍需真人验证。</p><a href="article-author-control.html">阅读相关长文 ↗</a></section>
+<section class="card"><div class="label">1.0　/　权限红队 · 写屏障</div><h3>Agent-Harness-Lab</h3><p>把生产故障缩到本地可复现。停止后悬空调用 2 → 0，重复写入 2 → 1。</p><div class="flow"><span>故障注入</span> → <span>双实现</span> → <span>断言</span></div><p>12 组红队越权放行 100% → 0%，正常读误拦 0%。并发写屏障 732 ms → 265 ms，提速 2.76×。</p><a href="article-author-control.html">阅读相关长文 ↗</a></section>
+<section class="card"><div class="label">Lab 2.0　/　FIFO · 并发重放</div><h3>重放时光机</h3><p>固定调用顺序，穷举五路完成顺序。普通缓存 119 种失配，定序后 120/120 通过。</p><div class="flow"><span>并行完成</span> → <span>定序门</span> → <span>日志重放</span></div><p>作者控制用例中，脏写、重复采用、撤销误伤均为 0。</p><a href="article-zcode-vs-p6.html">阅读相关长文 ↗</a></section>
+<section class="card"><div class="label">v4.2.0　/　状态机 · 架构分析</div><h3>ZCode 白盒研读</h3><p>沿调用链研读 10 篇拆解，覆盖 76 段逐字源码。19,604 是 Git 跟踪文件总量。</p><div class="flow"><span>源码定位</span> → <span>机制归纳</span> → <span>边界判断</span></div><p>横评矩阵 56/56 待测。研读规模不代表性能结论。</p><a href="article-zcode-vs-p6.html">阅读相关长文 ↗</a></section>
+</div></section>
+<section id="notes"><div class="label">02　/　FIELD NOTES</div><h2>交互长文馆</h2>
+<a class="story" href="article-zcode-vs-p6.html"><small>01</small><strong>拆完 ZCode 19,000 个文件后，为什么我在 NarrativeOS 里砍掉了自由多 Agent</strong> ↗</a><a class="story" href="article-author-control.html"><small>02</small><strong>长篇小说 Agent 踩坑实录：如何做到 0 覆写、0 剧透、防烧钱</strong> ↗</a></section>
+<section class="belief"><div class="label">03　/　工程信条</div><h2>让故障可以重演，让决定可以撤回。</h2><p>先写出失败用例，再谈架构。给每个百分比写明分母，给每次自动写入留下退路。</p></section>
+</main>
+<footer class="wrap" id="contact"><div><strong data-p="name"></strong> · <span data-p="school"></span><br><span data-p="role"></span></div><div><a id="github">GitHub 待填写</a>　<a id="email">邮箱待填写</a></div><a href="#top">回到顶部 ↑</a></footer>
+</body></html>

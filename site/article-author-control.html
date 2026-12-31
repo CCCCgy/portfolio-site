@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>长篇小说 Agent 踩坑实录：如何做到 0 覆写、0 剧透、防烧钱 · Agent 工程手记</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles.css">
+<script defer src="profile.config.js"></script>
+<script defer src="shared.js"></script>
+<script defer src="widgets.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">跳至正文</a>
+<header><div class="wrap bar">
+<a class="brand" href="index.html"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M0 26 13 4h6L6 26zm10 0L21 8l11 18h-7l-4-7-4 7z"/></svg><span data-p="name"></span></a>
+<nav><a href="index.html#projects">项目</a><a href="index.html#notes">长文</a><a href="#contact">联系</a></nav>
+<button id="theme" aria-label="切换深色主题" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button>
+</div></header>
+<main class="wrap" id="main"><article><a class="back" href="index.html#notes">← 返回长文馆</a>
+<div class="label">FIELD NOTES　/　02　·　作者控制</div><h1>长篇小说 Agent 踩坑实录：如何做到 0 覆写、0 剧透、防烧钱</h1>
+<p>你按下「取消」，把一句「他认出了来客」改成「他只听见脚步」。十秒后，旧请求回来了。那句话一旦被换回去，读者就提前知道两人相识。一次迟到的回包，同时毁了修改和悬念。</p>
+<p class="hint">这是用于推演的场景。「0 覆写、0 剧透」是设计目标。作者控制用例验证了 0 脏写、0 重复采用、0 撤销误伤。没有证据能保证任意小说都零剧透。</p>
+<h2>01　取消之后，谁还有写入权？</h2>
+<p>先把网络请求和稿件版本画在两条时间线上。请求基于第 7 版启动。取消使这次任务失去提交资格，作者手改又让正文推进到第 8 版。旧请求即使成功返回，也只证明模型完成过一次生成。</p>
+<p>我的做法是把候选和采用拆开。候选携带任务身份与基线版本，采用时在同一短事务里检查任务仍有效、当前指针仍指向基线、这次采用尚未执行。任意条件失败，就保留现稿供对照。若先检查、稍后再写，两步之间仍可能插进一次手改。</p>
+<p>SQLite WAL 适合单机读写，但它不会替我判断某段文字属于谁。不可变版本链记录每次变更的来处。撤销也要检查目标：刚采用后又手改过，就展示差异，让作者决定保留什么。直接把指针退回两格会连手改一起抹掉。</p>
+<h2>02　先问分母，再看账单</h2>
+<p>一次暖缓存探针输入 1,000 个 token，其中 900 个已缓存。回执里的总输入已经包含这 900 个。再加一遍就得到 900 ÷ 1,900，仪表盘只剩 47.4%。改回 900 ÷ 1,000，立刻变成 90.0%。这次修正没有节省任何费用。</p>
+<section class="widget" id="bill"><div class="label">LAB C　/　缓存账单</div><h3>命中率高了，账单会更便宜吗？</h3>
+<p class="hint">教学模型 · 主轮 1,000 token。每个未命中计 10 单位，命中计 1 单位。辅助调用按冷读计算。</p>
+<label for="hit">主轮缓存读取</label><output for="hit" id="hitVal"></output><input type="range" id="hit" min="0" max="1000" step="10" value="900">
+<label for="compact">压缩输入</label><output for="compact" id="compactVal"></output><input type="range" id="compact" min="0" max="3000" step="10" value="0">
+<label for="agent">子代理输入</label><output for="agent" id="agentVal"></output><input type="range" id="agent" min="0" max="5000" step="10" value="0">
+<div aria-live="polite"><div class="results"><div>重复计入缓存<b id="bad"></b><span id="wrong"></span></div><div>总输入作分母<b id="good"></b><span id="right"></span></div></div><p id="cost"></p></div>
+<div class="row"><button id="expensive" class="primary">加入两个冷子代理</button><button id="reset">重置</button></div></section>
+<p>试着加入两个冷子代理。主轮仍然只花 1,900 单位，两个子代理却额外花掉 20,000。全任务比完全不用缓存、只跑一个主轮的 10,000 还贵。对同一个交付目标，应该把重试、压缩和子代理都记到同一笔账上。</p>
+<p><strong>Lab 本地对照</strong>　稳定说明前置、动态内容后移后，20 个主轮的整体命中率从 0% 到 81.0%。这包含冷启动和压缩后的恢复。总成本从 251,000 到 105,200 实验单位，包含辅助调用。它和上面的单次探针是两组读数，都不代表服务商真实扣款。</p>
+<p>要让预算真能拦住请求，发出前先为最大可能消耗预留额度，回执到达后再按实际消耗结算。失败重试也要重新检查。等所有分支完成后才加总，只能解释为什么超支。</p>
+<h2>03　作者知道，不等于角色知道</h2>
+<p>假设第六章读者看见一把钥匙落在井底，第九章主角才听说此事。第七章生成器若拿到全书摘要，很容易写出「他绕开了藏钥匙的井」。段落衔接流畅，人物却凭空获得了一段记忆。</p>
+<p>检索要带上当前章节和视角。对每条事实，分开记录事件发生时间、谁通过什么途径获知、证据出现在哪里。第七章查不到主角的获知证据，就不向主笔提供这条确定事实。终审再把可疑句子与知情矩阵核对。</p>
+<p>如果作者本来就在写不可靠叙述者呢？角色也可能只是猜中。缺少证据应当触发复核，自动删句反而会破坏作者的安排。</p>
+<h2>04　把全书巡检留在本机</h2>
+<p>我会先从伏笔时间轴找到最早的埋设和可能的回收，再在知情矩阵里追踪人物第一次接触线索的章节。最后查看「AI 味」提示，把反复出现的句式放回原段落读。重复可能是刻意的回声，提示本身不能判定作者身份。</p>
+<p>P6 Writer 本地叙事雷达在 100 章、38 万字样本上的分析中位数为 <strong>54 ms</strong>，无需付费模型。这个数只描述本机分析耗时，不包含生成整章，也不衡量发现剧情漏洞的准确率。</p>
+<p>离线单测和真实 Chrome 多视口回归能回答按钮是否生效、手改是否还在。至于读者翻到第九章时会不会记起那口井，我仍然需要真人追读。</p>
+<a class="story" href="article-zcode-vs-p6.html">回读　从 ZCode 到 P6 的架构取舍 →</a>
+</article></main>
+<footer class="wrap" id="contact"><div><strong data-p="name"></strong> · <span data-p="school"></span><br><span data-p="role"></span></div><div><a id="github">GitHub 待填写</a>　<a id="email">邮箱待填写</a></div><a href="#top">回到顶部 ↑</a></footer>
+</body></html>

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>拆完 ZCode 19,000 个文件后，为什么我在 NarrativeOS 里砍掉了自由多 Agent · Agent 工程手记</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles.css">
+<script defer src="profile.config.js"></script>
+<script defer src="shared.js"></script>
+<script defer src="widgets.js"></script>
+</head>
+<body id="top">
+<a class="skip" href="#main">跳至正文</a>
+<header><div class="wrap bar">
+<a class="brand" href="index.html"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M0 26 13 4h6L6 26zm10 0L21 8l11 18h-7l-4-7-4 7z"/></svg><span data-p="name"></span></a>
+<nav><a href="index.html#projects">项目</a><a href="index.html#notes">长文</a><a href="#contact">联系</a></nav>
+<button id="theme" aria-label="切换深色主题" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button>
+</div></header>
+<main class="wrap" id="main"><article><a class="back" href="index.html#notes">← 返回长文馆</a>
+<div class="label">FIELD NOTES　/　01　·　架构取舍</div><h1>拆完 ZCode 19,000 个文件后，为什么我在 NarrativeOS 里砍掉了自由多 Agent</h1>
+<p>假设两个工具同时返回。一份结果说「这里有个旧接口」，另一份说「我已经改掉它了」。对代码助手，第一件事是确认读取发生在写入之前还是之后。换成两个主笔同时交稿，一个让证人开口，一个让证人离场，先收到谁的稿子能决定剧情吗？</p>
+<p>我从这个问题开始收缩 P6 Writer 的权限。一个人写长篇，最稀缺的资源是作者对「哪些句子已成定稿」的确信。</p>
+<p class="hint">研读范围 · ZCode v4.2.0 有 19,604 个 Git 跟踪文件。我精读了 10 篇白盒拆解、76 段逐字源码。文件数描述仓库规模，并不表示逐个通读。下文对照是我的设计解读，实验数字来自独立的 Agent-Harness-Lab。</p>
+<h2>01　一个停止按钮，为什么需要十态流程？</h2>
+<p>把执行循环压成「忙」和「闲」，最早出错的地方往往是停止。模型已经发出了工具调用，工具还在等权限。此时作者按下停止，界面可以立刻变闲，但调用方仍欠日志一个终态。下一次恢复如果发现这条孤立记录，就可能把已执行的写入再发一次。</p>
+<p>我读 ZCode 的十态状态机时，只追三件事。谁能把任务从等待推进到执行？已经发出的调用由谁收尾？恢复时凭什么知道上一步已经提交？十这个数取决于实现。关键是让等待授权、外部执行和取消收尾可以分别处理。</p>
+<p>在我的停止协议对照里，悬空调用从 2 降到 0，写入次数从 2 降到 1。检查时要同时数未结算的调用和实际副作用。只清掉界面上的进度条，两项都可能照旧。</p>
+<h2>02　并发应该停在哪里</h2>
+<p>搜索两个独立目录可以同时跑。接下来若要改公共配置，就先收齐依赖它的读结果，提交后再放行验证。屏障保护的是那条读写依赖。Lab 在本地用例里从 732 ms 缩到 265 ms，约 2.76×。把工作负载换成全是相互依赖的写请求，就没有理由期待相同收益。</p>
+<section class="widget" id="choices"><div class="label">LAB A　/　架构对照</div><h3>同一个机制，两种代价</h3><p class="hint">展开任意决策，比较 Coding Agent 与单作者写作的约束。可同时展开多项。</p>
+<details open><summary>01　步数上限</summary><p><strong>ZCode 研读</strong>　代码搜索可能从一次编译错误追到几层依赖。十态流程需要区分继续、等待和终止，不能把所有返回都算成成功。</p><p><strong>NarrativeOS</strong>　允许三步内局部修正，但每次重试都占步数和预算。下一步超过任一上限就交还作者。</p></details>
+<details><summary>02　记忆存储</summary><p><strong>ZCode 研读</strong>　工程上下文要随文件变更而更新。昨天正确的函数签名，今天需要回到工作区核实。</p><p><strong>NarrativeOS</strong>　本机 SQLite WAL 保存不可变版本链。摘要可以重建，已采用章节始终有原文可查。</p></details>
+<details><summary>03　多 Agent 模式</summary><p><strong>ZCode 研读</strong>　互不依赖的目录能分派给不同调查者，并行缩短等待。代价是协调结算和写入。</p><p><strong>NarrativeOS</strong>　同一场戏只有一个落点。责编交付计划，主笔只写正文，终审只提局部补丁，避免各自发明结局。</p></details>
+<details><summary>04　权限边界</summary><p><strong>ZCode 研读</strong>　工具要区分只读检查与会改变工作区的操作。批准一次读取不等于允许后续写入。</p><p><strong>NarrativeOS</strong>　检索可读已授权素材，模型只交候选稿。正式稿指针由作者采用操作推进。</p></details>
+<details><summary>05　缓存策略</summary><p><strong>ZCode 研读</strong>　稳定的工具说明适合放在前缀，变动的执行回执放到尾部。否则小变化使后面整段失去复用机会。</p><p><strong>NarrativeOS</strong>　先按章节和角色裁剪材料，再考虑复用。哪怕旧前缀很便宜，也不能把未来情节带进当前视角。</p></details>
+<details><summary>06　并发写屏障</summary><p><strong>ZCode 研读</strong>　独立读可并发，遇到写先等依赖完成，写后再读新状态。所有任务排成一列会浪费等待时间。</p><p><strong>NarrativeOS</strong>　长调用放在事务外。采用时短事务校验基线，发现手改就展示差异，不能让生成过程锁住编辑器。</p></details>
+<details><summary>07　工作流重放</summary><p><strong>ZCode 研读</strong>　异步分支的结算次序会决定下一条工具输入。保留顺序能让恢复时的调用与日志对齐。</p><p><strong>NarrativeOS</strong>　只恢复到有证据的阶段。规划已保存而正文中断，就复用计划，遇到版本变化先重新确认。</p></details>
+<details><summary>08　评测口径</summary><p><strong>ZCode 研读</strong>　代码任务能定义可执行断言。ZCode 横评矩阵 56/56 待测，不能从状态数量推算通过率。</p><p><strong>NarrativeOS</strong>　工程回归只验证系统行为。伏笔是否自然、读者是否愿意追下一章，需要真人跨章阅读。</p></details></section>
+<h2>03　五个结果全对，日志却接不上</h2>
+<p>令五路任务按 1 到 5 发出。首次运行时，4 抢在 2 前面完成。日志第二格因此记录了分支 4 的输入摘要。恢复时每条结果都在缓存里，按创建顺序立即返回，第二格却收到分支 2。检验器报出 InputHashMismatch，尽管两份结果都没有损坏。</p>
+<section class="widget" id="replay"><div class="label">LAB B　/　并行重放</div><h3>改变第一次结算的顺序</h3>
+<div class="row"><label for="order">首次记录</label><select id="order"></select><button id="next">下一种 →</button></div>
+<div aria-live="polite"><div class="results"><div>缓存直返<b id="raw"></b><span id="mismatch"></span></div><div>FIFO 定序<b id="fifo"></b><span id="match"></span></div></div>
+<p id="count"></p></div><div class="hint">浏览器穷举 5! 个排列，以不同编号代表不同输入摘要。仅模拟顺序，不执行真实工具。</div></section>
+<p>普通直返永远给出同一串编号，120 种首跑日志里只有一种吻合。定序门给每个分支一个等待点，按原日志的顺序逐一唤醒。它约束的是<strong>结果何时对下游可见</strong>，独立计算仍可并行。真实系统还要检查摘要。如果文件内容变了，顺序正确也应该停下来。</p>
+<h2>04　把写作收回一条线</h2>
+<p>例如要写「失踪者归来」一章，我先让本地程序查到最后一次出场、当时在场者和仍未回收的线索。责编拿这些证据决定这一场要推进什么。主笔只交连续正文，终审指出哪一句超出了人物所知，给出小范围替换建议。</p>
+<p>串行也会失败。若终审反复建议重写，我会保留当前候选，检查下一次调用的最坏费用和剩余步数。触顶就停，让作者决定是否值得继续。这样即便没有下一次调用，已完成的工作仍能交付。</p>
+<a class="story" href="article-author-control.html">下一篇　作者控制与缓存账单 →</a>
+</article></main>
+<footer class="wrap" id="contact"><div><strong data-p="name"></strong> · <span data-p="school"></span><br><span data-p="role"></span></div><div><a id="github">GitHub 待填写</a>　<a id="email">邮箱待填写</a></div><a href="#top">回到顶部 ↑</a></footer>
+</body></html>
